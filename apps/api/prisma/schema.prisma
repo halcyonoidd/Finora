@@ -1,0 +1,116 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Account types
+enum AccountType {
+  CHECKING
+  SAVINGS
+  CASH
+  CREDIT_CARD
+  INVESTMENT
+  OTHER
+}
+
+// Transaction types
+enum TransactionType {
+  INCOME
+  EXPENSE
+  TRANSFER
+}
+
+// Category types
+enum CategoryType {
+  INCOME
+  EXPENSE
+}
+
+model User {
+  id                String    @id @default(uuid())
+  name              String
+  email             String    @unique
+  passwordHash      String    @map("password_hash")
+  preferredCurrency String    @default("IDR") @map("preferred_currency")
+  locale            String    @default("en")
+  emailVerifiedAt   DateTime? @map("email_verified_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  accounts      Account[]
+  categories    Category[]
+  transactions  Transaction[]
+
+  @@map("users")
+}
+
+model Account {
+  id             String      @id @default(uuid())
+  userId         String      @map("user_id")
+  name           String
+  type           AccountType
+  currency       String      @default("IDR") @db.VarChar(3)
+  initialBalance Decimal     @default(0) @map("initial_balance") @db.Decimal(19, 4)
+  isArchived     Boolean     @default(false) @map("is_archived")
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @updatedAt @map("updated_at")
+
+  user                User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions        Transaction[] @relation("SourceAccount")
+  receivedTransfers   Transaction[] @relation("DestinationAccount")
+
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Category {
+  id        String       @id @default(uuid())
+  userId    String       @map("user_id")
+  name      String
+  type      CategoryType
+  icon      String?
+  color     String?
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@unique([userId, name, type])
+  @@index([userId])
+  @@map("categories")
+}
+
+model Transaction {
+  id                  String          @id @default(uuid())
+  userId              String          @map("user_id")
+  accountId           String          @map("account_id")
+  destinationAccountId String?        @map("destination_account_id")
+  categoryId          String?         @map("category_id")
+
+  type                TransactionType
+  amount              Decimal         @db.Decimal(19, 4)
+  currency            String          @db.VarChar(3)
+  destinationAmount   Decimal?        @map("destination_amount") @db.Decimal(19, 4)
+  exchangeRate        Decimal?        @map("exchange_rate") @db.Decimal(19, 8)
+
+  description         String?
+  occurredAt          DateTime        @default(now()) @map("occurred_at")
+  createdAt           DateTime        @default(now()) @map("created_at")
+  updatedAt           DateTime        @updatedAt @map("updated_at")
+
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account             Account  @relation("SourceAccount", fields: [accountId], references: [id], onDelete: Restrict)
+  destinationAccount  Account? @relation("DestinationAccount", fields: [destinationAccountId], references: [id], onDelete: Restrict)
+  category            Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([userId, occurredAt])
+  @@index([accountId])
+  @@index([categoryId])
+  @@map("transactions")
+}
