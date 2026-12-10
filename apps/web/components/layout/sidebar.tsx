@@ -2,10 +2,10 @@
 import Link from "next/link";
 
 const navigation = [
-  { label: "Overview", active: true },
-  { label: "Transactions", active: false },
-  { label: "Accounts", active: false },
-  { label: "Categories", active: false },
+  { label: "Overview", href: "/", active: "overview" },
+  { label: "Transactions", href: "/transactions", active: "transactions" },
+  { label: "Accounts", href: "/accounts", active: null },
+  { label: "Categories", href: "/categories", active: null },
 ];
 
 const secondaryNavigation = [
@@ -13,7 +13,11 @@ const secondaryNavigation = [
   { label: "Settings" },
 ];
 
-export function Sidebar() {
+export function Sidebar({
+  currentPage = "overview",
+}: {
+  currentPage?: string;
+}) {
   return (
     <aside className="flex min-h-screen w-[248px] shrink-0 flex-col border-r border-[var(--border)] bg-[var(--sidebar)]">
       <div className="flex h-[72px] items-center border-b border-[var(--border)] px-7">
@@ -28,26 +32,24 @@ export function Sidebar() {
         </p>
 
         <nav className="space-y-1">
-          {navigation.map((item) => (
-            <div key={item.label}>
-              {item.active ? (
-                <Link
-                  href="/"
-                  className="flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--surface-raised)] px-3 py-2.5 text-[13px] font-medium text-white"
-                  aria-current="page"
-                >
-                  {item.label}
-                </Link>
-              ) : (
-                <div
-                  aria-disabled="true"
-                  className="cursor-default rounded-md px-3 py-2.5 text-[13px] text-[var(--text-muted)]"
-                >
-                  {item.label}
-                </div>
-              )}
-            </div>
-          ))}
+          {navigation.map((item) => {
+            const isActive = item.active === currentPage;
+
+            return (
+              <Link
+                key={item.label}
+                href={item.href}
+                aria-current={isActive ? "page" : undefined}
+                className={`block rounded-md border px-3 py-2.5 text-[13px] font-medium transition ${
+                  isActive
+                    ? "border-[var(--border-subtle)] bg-[var(--surface-raised)] text-white"
+                    : "border-transparent text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
         </nav>
 
         <p className="mb-3 mt-10 px-3 text-[10px] font-semibold uppercase tracking-[1.5px] text-[var(--text-muted)]">
