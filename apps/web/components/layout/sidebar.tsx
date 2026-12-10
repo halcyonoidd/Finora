@@ -10,7 +10,7 @@ const navigation = [
     href: "/accounts/archived",
     active: "archived-accounts",
   },
-  { label: "Categories", href: "/categories", active: null },
+  { label: "Categories", href: "/categories", active: "categories" },
 ];
 
 const secondaryNavigation = [

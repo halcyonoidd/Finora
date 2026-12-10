@@ -80,6 +80,11 @@ export class CategoriesService {
         color: true,
         createdAt: true,
         updatedAt: true,
+        _count: {
+          select: {
+            transactions: true,
+          },
+        },
       },
     });
   }
@@ -98,6 +103,11 @@ export class CategoriesService {
         color: true,
         createdAt: true,
         updatedAt: true,
+        _count: {
+          select: {
+            transactions: true,
+          },
+        },
       },
     });
 
@@ -122,6 +132,22 @@ export class CategoriesService {
 
     if (!category) {
       throw new NotFoundException('Category not found');
+    }
+
+    // Prevent changing category type when transactions already use it.
+    if (dto.type !== undefined && dto.type !== category.type) {
+      const transactionCount = await this.prisma.transaction.count({
+        where: {
+          categoryId,
+          userId,
+        },
+      });
+
+      if (transactionCount > 0) {
+        throw new ConflictException(
+          'Cannot change category type because it is used by transactions',
+        );
+      }
     }
 
     const name = dto.name?.trim();
@@ -158,6 +184,11 @@ export class CategoriesService {
           color: true,
           createdAt: true,
           updatedAt: true,
+          _count: {
+            select: {
+              transactions: true,
+            },
+          },
         },
       });
     } catch (error) {
