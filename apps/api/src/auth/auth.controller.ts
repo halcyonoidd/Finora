@@ -3,9 +3,15 @@ import {
   Body,
   Controller,
   Post,
+  Get,
+  Req,
+  UseGuards,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
+
+import { JwtAuthGuard } from './auth.guard.js';
+import type { AuthenticatedRequest } from './auth.guard.js'; './auth.guard.js';
 
 import { AuthService } from './auth.service.js';
 import { RegisterDto } from './dto/register.dto.js';
@@ -25,4 +31,12 @@ export class AuthController {
   async login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
   }
+
+  @Get('me')
+  @UseGuards(JwtAuthGuard)
+  async getProfile(@Req() req: AuthenticatedRequest) {
+    return this.authService.getProfile(req.user.sub);
+  }
+  
 }
+
