@@ -3,6 +3,8 @@
 
 import { useMemo, useState } from "react";
 import { AppShell } from "@/components/layout/app-shell";
+import { TransactionForm } from "./transaction-form";
+import { TransactionActions } from "./transaction-actions";
 
 type Transaction = {
   id: string;
@@ -53,6 +55,20 @@ function formatDate(date: string) {
   }).format(new Date(date));
 }
 
+
+type AccountOption = {
+  id: string;
+  name: string;
+  currency: string;
+};
+
+type CategoryOption = {
+  id: string;
+  name: string;
+  type: "INCOME" | "EXPENSE";
+};
+
+
 function getTransactionLabel(type: FilterType) {
   switch (type) {
     case "INCOME":
@@ -68,11 +84,16 @@ function getTransactionLabel(type: FilterType) {
 
 export function TransactionList({
   transactions,
+  accounts,
+  categories,
 }: {
   transactions: Transaction[];
+  accounts: AccountOption[];
+  categories: CategoryOption[];
 }) {
   const [activeFilter, setActiveFilter] = useState<FilterType>("ALL");
   const [search, setSearch] = useState("");
+  const [showForm, setShowForm] = useState(false);
 
   const filteredTransactions = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -122,6 +143,13 @@ export function TransactionList({
         description="Track and manage your financial activity."
         currentPage="transactions"
     >
+      {showForm && (
+        <TransactionForm
+          accounts={accounts}
+          categories={categories}
+          onClose={() => setShowForm(false)}
+        />
+      )}
       <div className="space-y-8">
         <section>
           <h2 className="text-2xl font-semibold tracking-[-0.8px]">
@@ -175,9 +203,8 @@ export function TransactionList({
 
               <button
                 type="button"
-                disabled
-                title="Transaction creation will be enabled in the next step"
-                className="h-10 cursor-not-allowed rounded-md border border-[var(--border)] px-4 text-sm font-medium text-[var(--text-muted)]"
+                onClick={() => setShowForm(true)}
+                className="h-10 rounded-md border border-[var(--border)] px-4 text-sm font-medium text-[var(--text-primary)] transition hover:border-[var(--primary)] hover:text-[var(--primary)]"
               >
                 + Add transaction
               </button>
@@ -207,7 +234,7 @@ export function TransactionList({
           </div>
 
           <div className="mt-2 overflow-x-auto">
-            <table className="w-full min-w-[760px] border-collapse text-left">
+            <table className="w-full min-w-[900px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-[var(--border)] text-[10px] font-semibold uppercase tracking-[1px] text-[var(--text-muted)]">
                   <th className="py-4 pr-4">Description</th>
@@ -215,6 +242,7 @@ export function TransactionList({
                   <th className="px-4 py-4">Account</th>
                   <th className="px-4 py-4">Date</th>
                   <th className="py-4 pl-4 text-right">Amount</th>
+                  <th className="py-4 pl-4 text-right">Actions</th>
                 </tr>
               </thead>
 
@@ -265,6 +293,12 @@ export function TransactionList({
                           {isIncome ? "+" : isTransfer ? "↔ " : "−"}
                           {formatMoney(transaction.amount, transaction.currency)}
                         </span>
+                      </td>
+                      <td className="py-4 pl-4 text-right">
+                        <TransactionActions
+                          transaction={transaction}
+                          categories={categories}
+                        />
                       </td>
                     </tr>
                   );
