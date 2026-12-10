@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 
 import { JwtAuthGuard } from './auth.guard.js';
-import type { AuthenticatedRequest } from './auth.guard.js'; './auth.guard.js';
+import type { AuthenticatedRequest } from './auth.guard.js';
 
 import { AuthService } from './auth.service.js';
 import { RegisterDto } from './dto/register.dto.js';
