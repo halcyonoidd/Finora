@@ -1,47 +1,56 @@
 
-import { AppShell } from "@/components/layout/app-shell";
+import { Suspense } from "react";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { DashboardView } from "@/components/dashboard/dashboard-view";
+
+async function DashboardContent() {
+  const cookieStore = await cookies();
+  const token = cookieStore.get("finora_access_token")?.value;
+
+  if (!token) {
+    redirect("/login");
+  }
+
+  const apiUrl = process.env.FINORA_API_URL;
+
+  if (!apiUrl) {
+    throw new Error("FINORA_API_URL is not configured.");
+  }
+
+  const response = await fetch(`${apiUrl}/dashboard`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    cache: "no-store",
+  });
+
+  if (response.status === 401) {
+    redirect("/login");
+  }
+
+  if (!response.ok) {
+    throw new Error("Unable to load Finora dashboard.");
+  }
+
+  const dashboardData = await response.json();
+
+  return <DashboardView data={dashboardData} />;
+}
 
 export default function DashboardPage() {
   return (
-    <AppShell
-      title="Overview"
-      description="A clear view of your financial position."
-    >
-      <section className="space-y-8">
-        <div>
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center bg-[var(--background)]">
           <p className="text-sm text-[var(--text-secondary)]">
-            Welcome to Finora
+            Loading your financial overview...
           </p>
-
-          <h2 className="mt-2 text-2xl font-semibold tracking-[-0.8px]">
-            Your finances, clearly organized.
-          </h2>
-
-          <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--text-muted)]">
-            Your financial overview will appear here once your account
-            is connected.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {["Total Balance", "Monthly Income", "Monthly Expenses"].map(
-            (item) => (
-              <div
-                key={item}
-                className="min-h-[140px] rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5"
-              >
-                <p className="text-xs text-[var(--text-secondary)]">
-                  {item}
-                </p>
-
-                <p className="mt-5 text-sm text-[var(--text-muted)]">
-                  Awaiting account data
-                </p>
-              </div>
-            ),
-          )}
-        </div>
-      </section>
-    </AppShell>
+        </main>
+      }
+    >
+      <DashboardContent />
+    </Suspense>
   );
 }
