@@ -27,11 +27,15 @@ const ACCOUNT_TYPES = [
 ];
 
 function formatMoney(amount: string, currency: string) {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 0,
-  }).format(Number(amount));
+  try {
+    return new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency,
+      maximumFractionDigits: 0,
+    }).format(Number(amount));
+  } catch {
+    return `${currency} ${Number(amount).toLocaleString("id-ID")}`;
+  }
 }
 
 function formatAccountType(type: string) {
@@ -50,7 +54,12 @@ export function AccountList({
   const [accounts, setAccounts] = useState(initialAccounts);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingAccount, setEditingAccount] = useState<Account | null>(null);
+  const [archivingAccount, setArchivingAccount] = useState<Account | null>(
+    null,
+  );
+
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isArchiving, setIsArchiving] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -208,6 +217,50 @@ export function AccountList({
     }
   }
 
+  // ARCHIVE ACCOUNT
+  async function handleArchiveAccount() {
+    if (!archivingAccount) return;
+
+    setIsArchiving(true);
+    setError("");
+
+    try {
+      const response = await fetch(
+        `/api/accounts/${encodeURIComponent(archivingAccount.id)}/archive`,
+        {
+          method: "PATCH",
+        },
+      );
+
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        throw new Error(
+          data?.message ?? "Unable to archive account.",
+        );
+      }
+
+      setAccounts((currentAccounts) =>
+        currentAccounts.filter(
+          (account) => account.id !== archivingAccount.id,
+        ),
+      );
+
+      setArchivingAccount(null);
+      setError("");
+
+      router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong.",
+      );
+    } finally {
+      setIsArchiving(false);
+    }
+  }
+
   return (
     <AppShell
       title="Accounts"
@@ -266,14 +319,16 @@ export function AccountList({
 
             <div className="mt-3 space-y-1">
               {Object.entries(groupedBalances).length > 0 ? (
-                Object.entries(groupedBalances).map(([currency, amount]) => (
-                  <p
-                    key={currency}
-                    className="text-xl font-semibold tracking-[-0.6px] tabular-nums"
-                  >
-                    {formatMoney(String(amount), currency)}
-                  </p>
-                ))
+                Object.entries(groupedBalances).map(
+                  ([currency, amount]) => (
+                    <p
+                      key={currency}
+                      className="text-xl font-semibold tracking-[-0.6px] tabular-nums"
+                    >
+                      {formatMoney(String(amount), currency)}
+                    </p>
+                  ),
+                )
               ) : (
                 <p className="text-2xl font-semibold">—</p>
               )}
@@ -336,16 +391,29 @@ export function AccountList({
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setError("");
-                      setEditingAccount(account);
-                    }}
-                    className="border border-[var(--border)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-[var(--surface-raised)] hover:text-white"
-                  >
-                    Edit
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setError("");
+                        setEditingAccount(account);
+                      }}
+                      className="border border-[var(--border)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-[var(--surface-raised)] hover:text-white"
+                    >
+                      Edit
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setError("");
+                        setArchivingAccount(account);
+                      }}
+                      className="border border-[var(--danger)]/30 px-3 py-2 text-xs font-medium text-[var(--danger)] transition hover:bg-[var(--danger)]/10"
+                    >
+                      Archive
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -364,6 +432,87 @@ export function AccountList({
           </div>
         </section>
       </div>
+
+      {/* ARCHIVE ACCOUNT MODAL */}
+      {archivingAccount && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          onMouseDown={(event) => {
+            if (
+              event.target === event.currentTarget &&
+              !isArchiving
+            ) {
+              setArchivingAccount(null);
+              setError("");
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="archive-account-title"
+            className="w-full max-w-md border border-[var(--border)] bg-[var(--surface)] p-6 shadow-2xl"
+          >
+            <div className="mb-5">
+              <h3
+                id="archive-account-title"
+                className="text-lg font-semibold"
+              >
+                Archive Account
+              </h3>
+
+              <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
+                Are you sure you want to archive{" "}
+                <span className="font-semibold text-white">
+                  {archivingAccount.name}
+                </span>
+                ?
+              </p>
+            </div>
+
+            <div className="border border-[var(--border)] bg-[var(--background)] p-4">
+              <p className="text-xs leading-5 text-[var(--text-muted)]">
+                This account will be removed from your active accounts.
+                Its existing transaction history will be preserved.
+                You cannot use this account for new transactions while
+                it is archived.
+              </p>
+            </div>
+
+            {error && (
+              <p
+                role="alert"
+                className="mt-4 border border-[var(--danger)]/30 bg-[var(--danger)]/10 p-3 text-sm text-[var(--danger)]"
+              >
+                {error}
+              </p>
+            )}
+
+            <div className="mt-6 flex justify-end gap-3 border-t border-[var(--border)] pt-5">
+              <button
+                type="button"
+                disabled={isArchiving}
+                onClick={() => {
+                  setArchivingAccount(null);
+                  setError("");
+                }}
+                className="border border-[var(--border)] px-4 py-2.5 text-sm text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] disabled:opacity-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                disabled={isArchiving}
+                onClick={handleArchiveAccount}
+                className="bg-[var(--danger)] px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isArchiving ? "Archiving..." : "Archive Account"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* EDIT ACCOUNT MODAL */}
       {editingAccount && (
