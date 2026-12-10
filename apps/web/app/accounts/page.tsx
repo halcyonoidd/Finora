@@ -2,6 +2,7 @@
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { io } from "next/cache";
 
 import { AccountList } from "@/components/accounts/account-list";
 
@@ -29,6 +30,8 @@ type AccountBalance = {
 };
 
 async function AccountsContent() {
+  await io();
+  
   const cookieStore = await cookies();
   const token = cookieStore.get("finora_access_token")?.value;
 

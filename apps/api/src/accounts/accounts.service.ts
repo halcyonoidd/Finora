@@ -58,7 +58,30 @@ export class AccountsService {
     });
   }
 
-  // Get one account
+  // Get all archived accounts belonging to the user
+  async findArchived(userId: string) {
+    return this.prisma.account.findMany({
+      where: {
+        userId,
+        isArchived: true,
+      },
+      orderBy: {
+        updatedAt: 'desc',
+      },
+      select: {
+        id: true,
+        name: true,
+        type: true,
+        currency: true,
+        initialBalance: true,
+        isArchived: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+  }
+
+  // Get one active account
   async findOne(userId: string, accountId: string) {
     const account = await this.prisma.account.findFirst({
       where: {
@@ -85,7 +108,7 @@ export class AccountsService {
     return account;
   }
 
-  // Update an existing account
+  // Update an existing active account
   async update(
     userId: string,
     accountId: string,
@@ -161,6 +184,40 @@ export class AccountsService {
         type: true,
         currency: true,
         isArchived: true,
+        updatedAt: true,
+      },
+    });
+  }
+
+  // Restore an archived account
+  async restore(userId: string, accountId: string) {
+    const account = await this.prisma.account.findFirst({
+      where: {
+        id: accountId,
+        userId,
+        isArchived: true,
+      },
+    });
+
+    if (!account) {
+      throw new NotFoundException('Archived account not found');
+    }
+
+    return this.prisma.account.update({
+      where: {
+        id: accountId,
+      },
+      data: {
+        isArchived: false,
+      },
+      select: {
+        id: true,
+        name: true,
+        type: true,
+        currency: true,
+        initialBalance: true,
+        isArchived: true,
+        createdAt: true,
         updatedAt: true,
       },
     });

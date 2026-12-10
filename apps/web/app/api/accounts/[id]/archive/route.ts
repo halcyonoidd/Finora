@@ -42,7 +42,7 @@ export async function PATCH(
       },
     );
 
-    const data = await response.json();
+    const data = await response.json().catch(() => null);
 
     return NextResponse.json(data, {
       status: response.status,

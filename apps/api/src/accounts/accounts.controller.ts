@@ -37,6 +37,13 @@ export class AccountsController {
     return this.accountsService.findAll(req.user.sub);
   }
 
+  // Get archived accounts.
+  // Keep this route before @Get(':id').
+  @Get('archived')
+  async findArchived(@Req() req: AuthenticatedRequest) {
+    return this.accountsService.findArchived(req.user.sub);
+  }
+
   @Get(':id')
   async findOne(
     @Req() req: AuthenticatedRequest,
@@ -64,6 +71,17 @@ export class AccountsController {
     @Param('id') id: string,
   ) {
     return this.accountsService.archive(
+      req.user.sub,
+      id,
+    );
+  }
+
+  @Patch(':id/restore')
+  async restore(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+  ) {
+    return this.accountsService.restore(
       req.user.sub,
       id,
     );

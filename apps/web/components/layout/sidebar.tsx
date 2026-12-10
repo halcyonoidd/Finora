@@ -5,6 +5,11 @@ const navigation = [
   { label: "Overview", href: "/", active: "overview" },
   { label: "Transactions", href: "/transactions", active: "transactions" },
   { label: "Accounts", href: "/accounts", active: "accounts" },
+  {
+    label: "Archived Accounts",
+    href: "/accounts/archived",
+    active: "archived-accounts",
+  },
   { label: "Categories", href: "/categories", active: null },
 ];
 
