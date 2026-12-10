@@ -23,6 +23,10 @@ describe('AppController (e2e)', () => {
       .expect('Hello World!');
   });
 
+  it('protects savings goals with JWT authentication', () => {
+    return request(app.getHttpServer()).get('/savings-goals').expect(401);
+  });
+
   afterEach(async () => {
     await app.close();
   });

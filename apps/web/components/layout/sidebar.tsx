@@ -1,10 +1,10 @@
-
 import Link from "next/link";
 
 const navigation = [
   { label: "Overview", href: "/", active: "overview" },
   { label: "Transactions", href: "/transactions", active: "transactions" },
   { label: "Budgets", href: "/budgets", active: "budgets" },
+  { label: "Savings Goals", href: "/goals", active: "goals" },
   { label: "Accounts", href: "/accounts", active: "accounts" },
   {
     label: "Archived Accounts",
@@ -14,10 +14,7 @@ const navigation = [
   { label: "Categories", href: "/categories", active: "categories" },
 ];
 
-const secondaryNavigation = [
-  { label: "Reports" },
-  { label: "Settings" },
-];
+const secondaryNavigation = [{ label: "Reports" }, { label: "Settings" }];
 
 export function Sidebar({
   currentPage = "overview",

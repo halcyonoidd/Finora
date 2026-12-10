@@ -30,6 +30,17 @@ enum CategoryType {
   EXPENSE
 }
 
+enum SavingsGoalStatus {
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
+enum SavingsGoalEntryType {
+  CONTRIBUTION
+  WITHDRAWAL
+}
+
 model User {
   id                String    @id @default(uuid())
   name              String
@@ -45,6 +56,7 @@ model User {
   categories   Category[]
   transactions Transaction[]
   budgets      Budget[]
+  savingsGoals SavingsGoal[]
 
   @@map("users")
 }
@@ -103,6 +115,41 @@ model Budget {
   @@unique([userId, categoryId, periodStart, currency])
   @@index([userId, periodStart])
   @@map("budgets")
+}
+
+model SavingsGoal {
+  id            String            @id @default(uuid())
+  userId        String            @map("user_id")
+  name          String            @db.VarChar(100)
+  description   String?           @db.VarChar(500)
+  targetAmount  Decimal           @map("target_amount") @db.Decimal(19, 4)
+  currentAmount Decimal           @default(0) @map("current_amount") @db.Decimal(19, 4)
+  currency      String            @db.VarChar(3)
+  status        SavingsGoalStatus @default(ACTIVE)
+  targetDate    DateTime?         @map("target_date") @db.Date
+  createdAt     DateTime          @default(now()) @map("created_at")
+  updatedAt     DateTime          @updatedAt @map("updated_at")
+
+  user          User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contributions SavingsGoalContribution[]
+
+  @@index([userId, status, createdAt])
+  @@map("savings_goals")
+}
+
+model SavingsGoalContribution {
+  id        String               @id @default(uuid())
+  goalId    String               @map("goal_id")
+  type      SavingsGoalEntryType
+  amount    Decimal              @db.Decimal(19, 4)
+  currency  String               @db.VarChar(3)
+  note      String?              @db.VarChar(250)
+  createdAt DateTime             @default(now()) @map("created_at")
+
+  goal SavingsGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@index([goalId, createdAt])
+  @@map("savings_goal_contributions")
 }
 
 model Transaction {

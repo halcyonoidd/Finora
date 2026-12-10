@@ -9,6 +9,7 @@ import { AccountsModule } from './accounts/accounts.module.js';
 import { CategoriesModule } from './categories/categories.module.js';
 import { TransactionsModule } from './transactions/transactions.module.js';
 import { BudgetsModule } from './budgets/budgets.module.js';
+import { SavingsGoalsModule } from './savings-goals/savings-goals.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
 
 @Module({
@@ -24,6 +25,7 @@ import { DashboardModule } from './dashboard/dashboard.module.js';
     DashboardModule,
     TransactionsModule,
     BudgetsModule,
+    SavingsGoalsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
