@@ -15,6 +15,7 @@ type Category = {
   updatedAt: string;
   _count: {
     transactions: number;
+    budgets: number;
   };
 };
 

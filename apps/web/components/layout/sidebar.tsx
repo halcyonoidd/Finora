@@ -4,6 +4,7 @@ import Link from "next/link";
 const navigation = [
   { label: "Overview", href: "/", active: "overview" },
   { label: "Transactions", href: "/transactions", active: "transactions" },
+  { label: "Budgets", href: "/budgets", active: "budgets" },
   { label: "Accounts", href: "/accounts", active: "accounts" },
   {
     label: "Archived Accounts",

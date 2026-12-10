@@ -83,6 +83,7 @@ export class CategoriesService {
         _count: {
           select: {
             transactions: true,
+            budgets: true,
           },
         },
       },
@@ -106,6 +107,7 @@ export class CategoriesService {
         _count: {
           select: {
             transactions: true,
+            budgets: true,
           },
         },
       },
@@ -148,6 +150,16 @@ export class CategoriesService {
           'Cannot change category type because it is used by transactions',
         );
       }
+
+      const budgetCount = await this.prisma.budget.count({
+        where: { categoryId, userId },
+      });
+
+      if (budgetCount > 0) {
+        throw new ConflictException(
+          'Cannot change category type because it is used by budgets',
+        );
+      }
     }
 
     const name = dto.name?.trim();
@@ -187,6 +199,7 @@ export class CategoriesService {
           _count: {
             select: {
               transactions: true,
+              budgets: true,
             },
           },
         },
@@ -222,6 +235,16 @@ export class CategoriesService {
     if (transactionCount > 0) {
       throw new ConflictException(
         'Cannot delete a category that is used by transactions',
+      );
+    }
+
+    const budgetCount = await this.prisma.budget.count({
+      where: { categoryId, userId },
+    });
+
+    if (budgetCount > 0) {
+      throw new ConflictException(
+        'Cannot delete a category that is used by budgets',
       );
     }
 

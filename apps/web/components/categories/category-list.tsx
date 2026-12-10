@@ -25,6 +25,7 @@ type Category = {
   updatedAt: string;
   _count: {
     transactions: number;
+    budgets: number;
   };
 };
 
@@ -360,7 +361,8 @@ export function CategoryList({
               const transactionCount =
                 category._count?.transactions ?? 0;
 
-              const isUsed = transactionCount > 0;
+              const budgetCount = category._count?.budgets ?? 0;
+              const isUsed = transactionCount > 0 || budgetCount > 0;
 
               return (
                 <div
@@ -433,7 +435,7 @@ export function CategoryList({
                         disabled={isUsed}
                         title={
                           isUsed
-                            ? "This category is used by transactions and cannot be deleted."
+                            ? "This category is used by transactions or budgets and cannot be deleted."
                             : "Delete category"
                         }
                         onClick={() => {
@@ -573,7 +575,7 @@ export function CategoryList({
                   defaultValue={editingCategory?.type ?? "EXPENSE"}
                   disabled={
                     !!editingCategory &&
-                    editingCategory._count.transactions > 0
+                    (editingCategory._count.transactions > 0 || editingCategory._count.budgets > 0)
                   }
                   className="w-full border border-[var(--border)] bg-[var(--background)] px-3 py-3 text-sm outline-none focus:border-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-50"
                 >
@@ -582,10 +584,10 @@ export function CategoryList({
                 </select>
 
                 {editingCategory &&
-                  editingCategory._count.transactions > 0 && (
+                  (editingCategory._count.transactions > 0 || editingCategory._count.budgets > 0) && (
                     <p className="mt-2 text-xs text-[var(--text-muted)]">
                       Type cannot be changed because this category is
-                      already used by transactions.
+                      already used by transactions or budgets.
                     </p>
                   )}
               </div>
@@ -716,7 +718,7 @@ export function CategoryList({
             <div className="border border-[var(--border)] bg-[var(--background)] p-4">
               <p className="text-xs leading-5 text-[var(--text-muted)]">
                 This action cannot be undone. Only categories that
-                are not used by any transactions can be deleted.
+                are not used by transactions or budgets can be deleted.
               </p>
             </div>
 

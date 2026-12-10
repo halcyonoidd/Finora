@@ -1,4 +1,3 @@
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -42,9 +41,10 @@ model User {
   createdAt         DateTime  @default(now()) @map("created_at")
   updatedAt         DateTime  @updatedAt @map("updated_at")
 
-  accounts      Account[]
-  categories    Category[]
-  transactions  Transaction[]
+  accounts     Account[]
+  categories   Category[]
+  transactions Transaction[]
+  budgets      Budget[]
 
   @@map("users")
 }
@@ -60,9 +60,9 @@ model Account {
   createdAt      DateTime    @default(now()) @map("created_at")
   updatedAt      DateTime    @updatedAt @map("updated_at")
 
-  user                User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  transactions        Transaction[] @relation("SourceAccount")
-  receivedTransfers   Transaction[] @relation("DestinationAccount")
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions      Transaction[] @relation("SourceAccount")
+  receivedTransfers Transaction[] @relation("DestinationAccount")
 
   @@index([userId])
   @@map("accounts")
@@ -80,34 +80,53 @@ model Category {
 
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions Transaction[]
+  budgets      Budget[]
 
   @@unique([userId, name, type])
   @@index([userId])
   @@map("categories")
 }
 
+model Budget {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  categoryId  String   @map("category_id")
+  periodStart DateTime @map("period_start") @db.Date
+  amount      Decimal  @db.Decimal(19, 4)
+  currency    String   @db.VarChar(3)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, categoryId, periodStart, currency])
+  @@index([userId, periodStart])
+  @@map("budgets")
+}
+
 model Transaction {
-  id                  String          @id @default(uuid())
-  userId              String          @map("user_id")
-  accountId           String          @map("account_id")
-  destinationAccountId String?        @map("destination_account_id")
-  categoryId          String?         @map("category_id")
+  id                   String  @id @default(uuid())
+  userId               String  @map("user_id")
+  accountId            String  @map("account_id")
+  destinationAccountId String? @map("destination_account_id")
+  categoryId           String? @map("category_id")
 
-  type                TransactionType
-  amount              Decimal         @db.Decimal(19, 4)
-  currency            String          @db.VarChar(3)
-  destinationAmount   Decimal?        @map("destination_amount") @db.Decimal(19, 4)
-  exchangeRate        Decimal?        @map("exchange_rate") @db.Decimal(19, 8)
+  type              TransactionType
+  amount            Decimal         @db.Decimal(19, 4)
+  currency          String          @db.VarChar(3)
+  destinationAmount Decimal?        @map("destination_amount") @db.Decimal(19, 4)
+  exchangeRate      Decimal?        @map("exchange_rate") @db.Decimal(19, 8)
 
-  description         String?
-  occurredAt          DateTime        @default(now()) @map("occurred_at")
-  createdAt           DateTime        @default(now()) @map("created_at")
-  updatedAt           DateTime        @updatedAt @map("updated_at")
+  description String?
+  occurredAt  DateTime @default(now()) @map("occurred_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
 
-  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  account             Account  @relation("SourceAccount", fields: [accountId], references: [id], onDelete: Restrict)
-  destinationAccount  Account? @relation("DestinationAccount", fields: [destinationAccountId], references: [id], onDelete: Restrict)
-  category            Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account            Account   @relation("SourceAccount", fields: [accountId], references: [id], onDelete: Restrict)
+  destinationAccount Account?  @relation("DestinationAccount", fields: [destinationAccountId], references: [id], onDelete: Restrict)
+  category           Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
   @@index([userId, occurredAt])
   @@index([accountId])
