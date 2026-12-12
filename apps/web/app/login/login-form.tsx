@@ -1,12 +1,14 @@
-
 "use client";
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
-export function LoginForm() {
+export function LoginForm({
+  successMessage = "",
+}: {
+  successMessage?: string;
+}) {
   const router = useRouter();
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -14,6 +16,7 @@ export function LoginForm() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (loading) return;
 
     setError("");
     setLoading(true);
@@ -21,25 +24,21 @@ export function LoginForm() {
     try {
       const response = await fetch("/api/auth/login", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ email, password }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), password }),
       });
-
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
 
       if (!response.ok) {
         setError(
-          Array.isArray(data.message)
+          Array.isArray(data?.message)
             ? data.message.join(", ")
-            : data.message ?? "Unable to sign in.",
+            : (data?.message ?? "Unable to sign in."),
         );
         return;
       }
 
-      router.replace("/");
-      router.refresh();
+      window.location.replace("/");
     } catch {
       setError("Unable to connect. Please try again.");
     } finally {
@@ -49,6 +48,15 @@ export function LoginForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
+      {successMessage && (
+        <p
+          role="status"
+          className="border border-[var(--success)]/30 bg-[var(--success)]/10 p-3 text-sm text-[var(--success)]"
+        >
+          {successMessage}
+        </p>
+      )}
+
       <div>
         <label
           htmlFor="email"
@@ -56,12 +64,13 @@ export function LoginForm() {
         >
           Email address
         </label>
-
         <input
           id="email"
+          name="email"
           type="email"
           autoComplete="email"
           required
+          maxLength={255}
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           placeholder="you@example.com"
@@ -76,12 +85,14 @@ export function LoginForm() {
         >
           Password
         </label>
-
         <input
           id="password"
+          name="password"
           type="password"
           autoComplete="current-password"
           required
+          minLength={8}
+          maxLength={72}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           placeholder="Enter your password"

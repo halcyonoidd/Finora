@@ -1,3 +1,4 @@
+import { LogoutButton } from "./logout-button";
 
 type HeaderProps = {
   title: string;
@@ -19,8 +20,11 @@ export function Header({ title, description }: HeaderProps) {
         )}
       </div>
 
-      <div className="text-xs text-[var(--text-muted)]">
-        Personal Finance
+      <div className="flex items-center gap-4">
+        <span className="hidden text-xs text-[var(--text-muted)] sm:block">
+          Personal Finance
+        </span>
+        <LogoutButton />
       </div>
     </header>
   );

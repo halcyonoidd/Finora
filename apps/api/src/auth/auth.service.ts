@@ -1,7 +1,6 @@
-
 import {
-  Injectable,
   ConflictException,
+  Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 
@@ -34,14 +33,27 @@ export class AuthService {
       type: argon2.argon2id,
     });
 
-    const user = await this.prisma.user.create({
-      data: {
-        name: dto.name.trim(),
-        email,
-        passwordHash,
-        preferredCurrency: dto.preferredCurrency ?? 'IDR',
-      },
-    });
+    let user;
+    try {
+      user = await this.prisma.user.create({
+        data: {
+          name: dto.name.trim(),
+          email,
+          passwordHash,
+          preferredCurrency: dto.preferredCurrency ?? 'IDR',
+        },
+      });
+    } catch (error) {
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException('Email is already registered');
+      }
+      throw error;
+    }
 
     const accessToken = await this.jwtService.signAsync({
       sub: user.id,
@@ -99,11 +111,11 @@ export class AuthService {
         createdAt: user.createdAt,
       },
     };
-  };
+  }
 
   async getProfile(userId: string) {
     const user = await this.prisma.user.findUnique({
-      where: { id:   userId },
+      where: { id: userId },
       select: {
         id: true,
         name: true,

@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
@@ -13,6 +13,13 @@ describe('AppController (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    );
     await app.init();
   });
 
@@ -21,6 +28,24 @@ describe('AppController (e2e)', () => {
       .get('/')
       .expect(200)
       .expect('Hello World!');
+  });
+
+  it('validates an empty registration payload before accessing persistence', () => {
+    return request(app.getHttpServer())
+      .post('/auth/register')
+      .send({})
+      .expect(400);
+  });
+
+  it('rejects an invalid registration email before accessing persistence', () => {
+    return request(app.getHttpServer())
+      .post('/auth/register')
+      .send({
+        name: 'Finora User',
+        email: 'not-an-email',
+        password: 'StrongPass123',
+      })
+      .expect(400);
   });
 
   it('protects savings goals with JWT authentication', () => {

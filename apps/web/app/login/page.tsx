@@ -1,43 +1,63 @@
-
+import { Suspense } from "react";
 import type { Metadata } from "next";
+import { io } from "next/cache";
+import { redirect } from "next/navigation";
+
+import { AuthFrame } from "@/components/auth/auth-frame";
 import { LoginForm } from "./login-form";
+import { getAuthenticatedUser } from "@/lib/authentication";
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Sign in",
   description: "Sign in to your Finora account.",
 };
 
-export default function LoginPage() {
+type LoginPageProps = {
+  searchParams: Promise<{ loggedOut?: string | string[] }>;
+};
+
+async function LoginPageContent({ searchParams }: LoginPageProps) {
+  await io();
+  const [params, user] = await Promise.all([
+    searchParams,
+    getAuthenticatedUser(),
+  ]);
+
+  if (user) redirect("/");
+  const notice = params.loggedOut === "1" ? "You have been signed out." : "";
+
   return (
-    <main className="flex min-h-screen items-center justify-center px-6 py-12">
-      <div className="w-full max-w-[400px]">
-        <div className="mb-10">
-          <p className="text-[22px] font-semibold tracking-[-1px]">
-            finora<span className="text-[var(--primary)]">.</span>
-          </p>
-          <p className="mt-2 text-sm text-[var(--text-muted)]">
-            Personal finance, thoughtfully managed.
-          </p>
-        </div>
-
-        <div className="border border-[var(--border)] bg-[var(--surface)] p-7">
-          <h1 className="text-xl font-semibold tracking-[-0.5px]">
-            Welcome back
-          </h1>
-
-          <p className="mt-2 text-sm text-[var(--text-secondary)]">
-            Sign in to continue to your account.
-          </p>
-
-          <div className="mt-8">
-            <LoginForm />
-          </div>
-        </div>
-
-        <p className="mt-6 text-center text-xs text-[var(--text-muted)]">
-          Your finances. One clear picture.
+    <AuthFrame
+      title="Welcome back"
+      description="Sign in to continue to your account."
+      footer={
+        <p className="text-center text-xs text-[var(--text-secondary)]">
+          Don&apos;t have an account?{" "}
+          <Link
+            href="/register"
+            className="font-semibold text-[var(--primary)] transition hover:text-[var(--primary-hover)]"
+          >
+            Sign up
+          </Link>
         </p>
-      </div>
-    </main>
+      }
+    >
+      <LoginForm successMessage={notice} />
+    </AuthFrame>
+  );
+}
+
+export default function LoginPage(props: LoginPageProps) {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center text-sm text-[var(--text-muted)]">
+          Loading sign in...
+        </main>
+      }
+    >
+      <LoginPageContent searchParams={props.searchParams} />
+    </Suspense>
   );
 }
