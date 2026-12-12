@@ -170,7 +170,7 @@ export function RegisterForm() {
           className="h-11 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 text-sm text-[var(--text-primary)] outline-none transition focus:border-[var(--primary)]"
         >
           <option value="IDR">IDR — Indonesian Rupiah</option>
-          <option value="USD">USD â€” US Dollar</option>
+          <option value="USD">USD — US Dollar</option>
         </select>
       </div>
 
