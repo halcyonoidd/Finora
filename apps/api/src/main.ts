@@ -1,4 +1,3 @@
-
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { ValidationPipe } from '@nestjs/common';
@@ -15,16 +14,18 @@ async function bootstrap() {
   );
 
   app.enableCors({
-    origin: 'http://localhost:3000',
+    origin: [
+      'http://localhost:3000',
+      'https://finora-gold-two.vercel.app',
+    ],
     credentials: true,
   });
 
   const port = process.env.PORT ?? 3001;
 
-  await app.listen(port);
+  await app.listen(port, '0.0.0.0');
 
-  console.log(`Finora API running at http://localhost:${port}`);
+  console.log(`Finora API running on port ${port}`);
 }
-
 
 bootstrap();
